@@ -1,5 +1,9 @@
 # ESPHome Tesla BLE
 
+> [!NOTE]
+> **jeffborg fork** — adds *Low Power Mode* and *Keep Accessory Power* switches with real state.
+> See [FORK.md](FORK.md) for what differs from upstream and how it is kept in sync.
+
 > [!TIP]
 > **Using Home Assistant?** [Tesla BLE for Home Assistant](https://github.com/yoziru/ha-tesla-ble)
 > provides vehicle sensors and controls through HA's local Bluetooth adapter or a

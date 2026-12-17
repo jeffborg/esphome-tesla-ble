@@ -1,0 +1,94 @@
+name: Fork - sync upstream release
+
+# Merges the newest yoziru/esphome-tesla-ble release tag, re-points the repo at
+# the jeffborg forks (scripts/fork/apply_fork.py), runs the unit tests against
+# the forked tesla-ble and opens a PR.
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      upstream_tag:
+        description: "Upstream tag to sync (default: newest vYYYY.M.N)"
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve upstream tag
+        id: tag
+        env:
+          RAW_TAG: ${{ github.event.inputs.upstream_tag }}
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/yoziru/esphome-tesla-ble.git
+          git fetch --no-tags upstream '+refs/tags/v*:refs/tags/upstream/v*'
+          TAG="${RAW_TAG:-$(git tag -l 'upstream/v*' | sed 's#^upstream/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)}"
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid upstream tag: $TAG"; exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [ "$TAG" = "$(cat FORK_UPSTREAM)" ]; then
+            echo "Already on $TAG"; echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge upstream and re-apply fork rewrites
+        if: steps.tag.outputs.skip == 'false'
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Files apply_fork.py owns take upstream's version (so a tesla-ble bump
+          # comes through) and are rewritten below. Conflicts anywhere else are
+          # real and need a human: the job fails.
+          if ! git merge --no-commit "upstream/$TAG"; then
+            for f in $(git diff --name-only --diff-filter=U); do
+              case "$f" in
+                packages/board.yml|.github/workflows/ci.yml|packages/external_components.dashboard.yml|tesla-ble*.yml)
+                  git checkout --theirs -- "$f" && git add "$f" ;;
+                *) echo "::error::Conflict in $f"; exit 1 ;;
+              esac
+            done
+          fi
+          python3 scripts/fork/apply_fork.py
+          echo "$TAG" > FORK_UPSTREAM
+          git add -A
+          git commit --no-edit -m "Merge upstream $TAG"
+
+      - name: Check out forked tesla-ble
+        if: steps.tag.outputs.skip == 'false'
+        run: |
+          REF=$(grep -oE 'ref: v[^ ]+' packages/board.yml | cut -d' ' -f2)
+          git clone --depth 1 --branch "$REF" https://github.com/jeffborg/tesla-ble.git "$RUNNER_TEMP/tesla-ble"
+
+      - name: Run tests
+        if: steps.tag.outputs.skip == 'false'
+        env:
+          TESLA_BLE_DIR: ${{ runner.temp }}/tesla-ble
+        run: make test
+
+      - name: Create pull request
+        if: steps.tag.outputs.skip == 'false'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: "sync/upstream-${{ steps.tag.outputs.tag }}"
+          delete-branch: true
+          title: "Sync upstream ${{ steps.tag.outputs.tag }}"
+          body: |
+            Merges yoziru/esphome-tesla-ble `${{ steps.tag.outputs.tag }}` and re-runs
+            `scripts/fork/apply_fork.py`. Unit tests passed against the forked tesla-ble.
+          labels: upstream-sync
