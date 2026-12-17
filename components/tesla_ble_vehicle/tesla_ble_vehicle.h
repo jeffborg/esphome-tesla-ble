@@ -101,6 +101,8 @@ public:
     void set_charging_switch(switch_::Switch *sw);
     void set_steering_wheel_heat_switch(switch_::Switch *sw);
     void set_sentry_mode_switch(switch_::Switch *sw);
+    void set_low_power_mode_switch(switch_::Switch *sw);
+    void set_keep_accessory_power_switch(switch_::Switch *sw);
     void set_charging_amps_number(number::Number *number);
     void set_charging_limit_number(number::Number *number);
 
@@ -170,6 +172,8 @@ public:
     void install_software_update();
     void cancel_software_update();
     void set_sentry_mode(bool enable);
+    void set_low_power_mode(bool enable);
+    void set_keep_accessory_power(bool enable);
     void vent_windows();
     void close_windows();
     
@@ -304,6 +308,8 @@ using TeslaSwitchBase = WithParent<switch_::Switch>;
 DEFINE_TESLA_SWITCH(TeslaChargingSwitch, set_charging_state)
 DEFINE_TESLA_SWITCH(TeslaSteeringWheelHeatSwitch, set_steering_wheel_heat)
 DEFINE_TESLA_SWITCH(TeslaSentryModeSwitch, set_sentry_mode)
+DEFINE_TESLA_SWITCH(TeslaLowPowerModeSwitch, set_low_power_mode)
+DEFINE_TESLA_SWITCH(TeslaKeepAccessoryPowerSwitch, set_keep_accessory_power)
 
 class TeslaChargingAmpsNumber : public WithParent<number::Number> {
 protected:

@@ -63,6 +63,8 @@ public:
     void set_charging_switch(switch_::Switch* sw) { charging_switch_ = sw; }
     void set_sentry_mode_switch(switch_::Switch* sw) { sentry_mode_switch_ = sw; }
     void set_steering_wheel_heat_switch(switch_::Switch* sw) { steering_wheel_heat_switch_ = sw; }
+    void set_low_power_mode_switch(switch_::Switch* sw) { low_power_mode_switch_ = sw; }
+    void set_keep_accessory_power_switch(switch_::Switch* sw) { keep_accessory_power_switch_ = sw; }
     void set_charging_amps_number(number::Number* number) {
         charging_amps_number_ = number;
         if (number != nullptr && charging_amps_max_ > 0) {
@@ -126,6 +128,8 @@ public:
     void update_charging_control_state(bool charging);
     void update_steering_wheel_heat(bool enabled);
     void update_sentry_mode(bool enabled);
+    void update_low_power_mode(bool enabled);
+    void update_keep_accessory_power(bool enabled);
     void republish_charging_amps();
     void republish_charging_limit();
     
@@ -172,6 +176,8 @@ private:
     switch_::Switch* charging_switch_{nullptr};
     switch_::Switch* sentry_mode_switch_{nullptr};
     switch_::Switch* steering_wheel_heat_switch_{nullptr};
+    switch_::Switch* low_power_mode_switch_{nullptr};
+    switch_::Switch* keep_accessory_power_switch_{nullptr};
     number::Number* charging_amps_number_{nullptr};
     number::Number* charging_limit_number_{nullptr};
     

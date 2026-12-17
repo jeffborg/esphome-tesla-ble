@@ -368,6 +368,14 @@ void TeslaBLEVehicle::set_sentry_mode_switch(switch_::Switch *sw) {
   state_manager_.set_sentry_mode_switch(sw);
 }
 
+void TeslaBLEVehicle::set_low_power_mode_switch(switch_::Switch *sw) {
+  state_manager_.set_low_power_mode_switch(sw);
+}
+
+void TeslaBLEVehicle::set_keep_accessory_power_switch(switch_::Switch *sw) {
+  state_manager_.set_keep_accessory_power_switch(sw);
+}
+
 void TeslaBLEVehicle::set_charging_amps_number(number::Number *number) {
   state_manager_.set_charging_amps_number(number);
 }
@@ -839,6 +847,24 @@ void TeslaBLEVehicle::set_sentry_mode(bool enable) {
         [this, enable](auto cb) { vehicle_->set_sentry_mode(enable, std::move(cb)); },
         [this, enable](bool succeeded) {
           if (succeeded) state_manager_.update_sentry_mode(enable);
+        });
+}
+
+void TeslaBLEVehicle::set_low_power_mode(bool enable) {
+  ESP_LOGI(TAG, "Low power mode %s requested", enable ? "ON" : "OFF");
+  track(enable ? "Low Power Mode On" : "Low Power Mode Off",
+        [this, enable](auto cb) { vehicle_->set_low_power_mode(enable, std::move(cb)); },
+        [this, enable](bool succeeded) {
+          if (succeeded) state_manager_.update_low_power_mode(enable);
+        });
+}
+
+void TeslaBLEVehicle::set_keep_accessory_power(bool enable) {
+  ESP_LOGI(TAG, "Keep accessory power %s requested", enable ? "ON" : "OFF");
+  track(enable ? "Keep Accessory Power On" : "Keep Accessory Power Off",
+        [this, enable](auto cb) { vehicle_->set_keep_accessory_power_mode(enable, std::move(cb)); },
+        [this, enable](bool succeeded) {
+          if (succeeded) state_manager_.update_keep_accessory_power(enable);
         });
 }
 

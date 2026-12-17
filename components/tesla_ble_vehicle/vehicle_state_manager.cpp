@@ -140,6 +140,16 @@ void VehicleStateManager::update_user_presence(VCSEC_UserPresence_E presence) {
 
 void VehicleStateManager::update_charge_state(const CarServer_ChargeState& charge_state) {
     ESP_LOGD(STATE_MANAGER_TAG, "Updating charge state");
+
+    // Low power / keep accessory power (ChargeState 191/194, decoded by the
+    // jeffborg/tesla-ble fork; absent on vehicles that don't report them)
+    if (charge_state.which_optional_low_power_mode == CarServer_ChargeState_low_power_mode_tag) {
+        update_low_power_mode(charge_state.optional_low_power_mode.low_power_mode);
+    }
+    if (charge_state.which_optional_keep_accessory_power_mode ==
+        CarServer_ChargeState_keep_accessory_power_mode_tag) {
+        update_keep_accessory_power(charge_state.optional_keep_accessory_power_mode.keep_accessory_power_mode);
+    }
     
     // Update charging status and charging state text
     if (charge_state.has_charging_state) {
@@ -723,6 +733,14 @@ void VehicleStateManager::update_steering_wheel_heat(bool enabled) {
 
 void VehicleStateManager::update_sentry_mode(bool enabled) {
     publish_sensor_state(sentry_mode_switch_, enabled);
+}
+
+void VehicleStateManager::update_low_power_mode(bool enabled) {
+    publish_sensor_state(low_power_mode_switch_, enabled);
+}
+
+void VehicleStateManager::update_keep_accessory_power(bool enabled) {
+    publish_sensor_state(keep_accessory_power_switch_, enabled);
 }
 
 void VehicleStateManager::republish_charging_amps() {

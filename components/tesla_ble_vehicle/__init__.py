@@ -58,6 +58,8 @@ TeslaUnlatchDriverDoorButton = tesla_ble_vehicle_ns.class_("TeslaUnlatchDriverDo
 TeslaChargingSwitch = tesla_ble_vehicle_ns.class_("TeslaChargingSwitch", switch.Switch)
 TeslaSteeringWheelHeatSwitch = tesla_ble_vehicle_ns.class_("TeslaSteeringWheelHeatSwitch", switch.Switch)
 TeslaSentryModeSwitch = tesla_ble_vehicle_ns.class_("TeslaSentryModeSwitch", switch.Switch)
+TeslaLowPowerModeSwitch = tesla_ble_vehicle_ns.class_("TeslaLowPowerModeSwitch", switch.Switch)
+TeslaKeepAccessoryPowerSwitch = tesla_ble_vehicle_ns.class_("TeslaKeepAccessoryPowerSwitch", switch.Switch)
 
 # Custom lock classes
 TeslaDoorsLock = tesla_ble_vehicle_ns.class_("TeslaDoorsLock", lock.Lock)
@@ -209,6 +211,8 @@ SWITCHES = [
     {"id": "charging", "name": "Charger", "class": TeslaChargingSwitch, "setter": "set_charging_switch", "icon": "mdi:ev-station"},
     {"id": "steering_wheel_heat", "name": "Heated Steering", "class": TeslaSteeringWheelHeatSwitch, "setter": "set_steering_wheel_heat_switch", "icon": "mdi:steering"},
     {"id": "sentry_mode", "name": "Sentry Mode", "class": TeslaSentryModeSwitch, "setter": "set_sentry_mode_switch", "icon": "mdi:shield-car"},
+    {"id": "low_power_mode", "name": "Low Power Mode", "class": TeslaLowPowerModeSwitch, "setter": "set_low_power_mode_switch", "icon": "mdi:leaf"},
+    {"id": "keep_accessory_power", "name": "Keep Accessory Power", "class": TeslaKeepAccessoryPowerSwitch, "setter": "set_keep_accessory_power_switch", "icon": "mdi:power-plug-battery"},
 ]
 
 # Lock entities (combined sensor + control)
