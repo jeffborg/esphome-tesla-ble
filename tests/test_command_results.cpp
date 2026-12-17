@@ -21,6 +21,8 @@ struct Fixture {
   TeslaChargingSwitch charging;
   TeslaSteeringWheelHeatSwitch heat;
   TeslaSentryModeSwitch sentry;
+  TeslaLowPowerModeSwitch low_power;
+  TeslaKeepAccessoryPowerSwitch accessory;
   TeslaChargingAmpsNumber amps;
   TeslaChargingLimitNumber limit;
   int vcsec_polls = 0, infotainment_polls = 0, wake_capable_polls = 0;
@@ -34,6 +36,8 @@ struct Fixture {
     component.set_charging_switch(&charging);
     component.set_steering_wheel_heat_switch(&heat);
     component.set_sentry_mode_switch(&sentry);
+    component.set_low_power_mode_switch(&low_power);
+    component.set_keep_accessory_power_switch(&accessory);
     component.set_charging_amps_number(&amps);
     component.set_charging_limit_number(&limit);
     component.setup();
@@ -93,6 +97,8 @@ static void command_outcomes() {
     f.charging.publish_state(false);
     f.heat.publish_state(false);
     f.sentry.publish_state(false);
+    f.low_power.publish_state(false);
+    f.accessory.publish_state(false);
     f.component.set_charging_state(true);
     f.complete(outcome);
     CHECK(f.component.set_charging_amps(50) == 32);
@@ -103,6 +109,10 @@ static void command_outcomes() {
     f.complete(outcome);
     f.component.set_sentry_mode(true);
     f.complete(outcome);
+    f.component.set_low_power_mode(true);
+    f.complete(outcome);
+    f.component.set_keep_accessory_power(true);
+    f.complete(outcome);
     const bool success = outcome == OperationOutcome::SUCCESS;
     CHECK(f.charging.state == success);
     CHECK(f.heat.state == success);
@@ -110,6 +120,10 @@ static void command_outcomes() {
     CHECK(f.charging.published.size() == (success ? 2 : 1));
     CHECK(f.heat.published.size() == (success ? 2 : 1));
     CHECK(f.sentry.published.size() == (success ? 2 : 1));
+    CHECK(f.low_power.state == success);
+    CHECK(f.accessory.state == success);
+    CHECK(f.low_power.published.size() == (success ? 2 : 1));
+    CHECK(f.accessory.published.size() == (success ? 2 : 1));
     CHECK(f.amps.state == (success ? 32 : 16));
     CHECK(f.limit.state == (success ? 80 : 70));
     CHECK(f.amps.published.size() == 2);
@@ -303,11 +317,33 @@ static void charge_port_edges() {
   CHECK(policy() == WakePolicy::NO_WAKE_SKIP);
 }
 
+// ChargeState 191/194 (jeffborg/tesla-ble fork) drive the power-mode switches;
+// a charge state without them leaves the switches untouched.
+static void power_mode_state_sync() {
+  Fixture f;
+  CarServer_ChargeState s = CarServer_ChargeState_init_default;
+  f.component.vehicle_->charge_state_callback_(s);
+  CHECK(!f.low_power.has_state());
+  CHECK(!f.accessory.has_state());
+  s.which_optional_low_power_mode = CarServer_ChargeState_low_power_mode_tag;
+  s.optional_low_power_mode.low_power_mode = true;
+  s.which_optional_keep_accessory_power_mode = CarServer_ChargeState_keep_accessory_power_mode_tag;
+  s.optional_keep_accessory_power_mode.keep_accessory_power_mode = true;
+  f.component.vehicle_->charge_state_callback_(s);
+  CHECK(f.low_power.state);
+  CHECK(f.accessory.state);
+  s.optional_low_power_mode.low_power_mode = false;
+  f.component.vehicle_->charge_state_callback_(s);
+  CHECK(!f.low_power.state);
+  CHECK(f.accessory.state);
+}
+
 int main() {
   command_outcomes();
   warnings_and_pairing();
   awake_probe_lifecycle();
   active_observations_expire();
   charge_port_edges();
+  power_mode_state_sync();
   return test_summary();
 }
